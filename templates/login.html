@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-container">
+    <div class="logo">MageeCourseMatch</div>
+    <h4 class="text-center mb-4">Log In</h4>
+    <form method="POST" action="/login">
+        <div class="mb-3">
+            <input type="email" class="form-control" name="email" placeholder="School Email (@learn.vsb.bc.ca)" required>
+        </div>
+        <div class="mb-3">
+            <input type="password" class="form-control" name="password" placeholder="Password" required>
+        </div>
+        <button type="submit" class="btn btn-custom w-100">Log In</button>
+    </form>
+    <p class="text-center mt-3">
+        Don't have an account? <a href="/register">Register</a>
+    </p>
+    <small class="d-block text-center text-muted mt-3">
+        You must use your official <b>@learn.vsb.bc.ca</b> student email.
+    </small>
+</div>
+{% endblock %}

@@ -1,0 +1,1095 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- 侧边导航栏 -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="logo">📚 MageeCourseMatch</div>
+        <div class="user-info">
+            <div class="user-avatar">{{ user.firstname[0] }}{{ user.lastname[0] }}</div>
+            <div class="user-details">
+                <div class="user-name">{{ user.firstname }} {{ user.lastname }}</div>
+                <div class="user-grade">Grade {{ user.grade }}</div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a href="{{ url_for('home') }}" class="nav-item">
+            <i class="icon">🏠</i>
+            <span>Home</span>
+        </a>
+        <a href="{{ url_for('myclasses') }}" class="nav-item active">
+            <i class="icon">📖</i>
+            <span>My Classes</span>
+        </a>
+        <a href="{{ url_for('upload') }}" class="nav-item">
+            <i class="icon">📤</i>
+            <span>Upload Timetable</span>
+        </a>
+        <a href="{{ url_for('logout') }}" class="nav-item logout">
+            <i class="icon">🚪</i>
+            <span>Logout</span>
+        </a>
+    </nav>
+</div>
+
+<!-- 主内容区域 -->
+<div class="main-content" id="mainContent">
+    <!-- 顶部栏 -->
+    <div class="top-bar">
+        <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+        <div class="page-title">My Classes</div>
+    </div>
+
+    <div class="classes-container">
+        <!-- 重要通知 -->
+        <div class="notice-card">
+            <div class="notice-icon">⚠️</div>
+            <div class="notice-content">
+                <h4>Important Notice</h4>
+                <p>Course detection may not be 100% accurate. If you encounter any issues or system errors, please contact <strong>mageecoursematch@outlook.com</strong> for assistance.</p>
+            </div>
+        </div>
+
+        {% if classes %}
+        <!-- 统计概览 -->
+        <div class="stats-overview">
+            <div class="stat-card">
+                <div class="stat-icon">📚</div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ classes|length }}</div>
+                    <div class="stat-label">Total Classes</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">👨‍🏫</div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ classes|map(attribute='teacher_name')|unique|list|length }}</div>
+                    <div class="stat-label">Teachers</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <div class="stat-content">
+                    {% set total_classmates = 0 %}
+                    {% for class in classes %}
+                        {% set total_classmates = total_classmates + class.classmates|length %}
+                    {% endfor %}
+                    <div class="stat-number">{{ total_classmates }}</div>
+                    <div class="stat-label">Classmates Found</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 课程网格 -->
+        <div class="classes-grid">
+            {% for class in classes %}
+            <div class="class-card" onclick="openClassDetails('{{ class.class_id }}')">
+                <div class="class-header">
+                    <div class="class-icon">📚</div>
+                    <div class="class-info">
+                        <h3 class="class-name">{{ class.course_name }}</h3>
+                        <p class="teacher-name">👨‍🏫 {{ class.teacher_name }}</p>
+                    </div>
+                </div>
+
+                <div class="class-stats">
+                    <div class="stat-item">
+                        <span class="stat-value">{{ class.student_count }}</span>
+                        <span class="stat-text">students</span>
+                    </div>
+                    <div class="stat-divider">•</div>
+                    <div class="stat-item">
+                        <span class="stat-value">{{ class.classmates|length }}</span>
+                        <span class="stat-text">classmates</span>
+                    </div>
+                </div>
+
+                <!-- 简化的预览信息 -->
+                {% if class.classmates %}
+                <div class="classmates-preview">
+                    <div class="preview-avatars">
+                        {% for classmate in class.classmates[:4] %}
+                        <div class="preview-avatar">{{ classmate.firstname[0] }}{{ classmate.lastname[0] }}</div>
+                        {% endfor %}
+                        {% if class.classmates|length > 4 %}
+                        <div class="preview-avatar more">+{{ class.classmates|length - 4 }}</div>
+                        {% endif %}
+                    </div>
+                    <p class="preview-text">{{ class.classmates|length }} classmate{% if class.classmates|length != 1 %}s{% endif %} found</p>
+                </div>
+                {% else %}
+                <div class="no-classmates-preview">
+                    <div class="no-classmates-icon">👋</div>
+                    <p>No classmates found yet</p>
+                </div>
+                {% endif %}
+
+                <!-- 点击提示 -->
+                <div class="click-hint">
+                    <span class="hint-text">Click to view class details</span>
+                    <span class="hint-arrow">→</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% else %}
+        <!-- 空状态 -->
+        <div class="empty-state">
+            <div class="empty-icon">📚</div>
+            <h2>No Classes Yet</h2>
+            <p>Upload your timetable to start finding classmates and connecting with your courses!</p>
+            <a href="{{ url_for('upload') }}" class="upload-btn">
+                <span class="btn-icon">📤</span>
+                Upload Timetable
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 详细班级信息模态框 -->
+{% for class in classes %}
+<div class="class-details-modal" id="class-modal-{{ class.class_id }}" style="display: none;">
+    <div class="modal-backdrop" onclick="closeClassDetails('{{ class.class_id }}')"></div>
+    <div class="modal-content detailed">
+        <div class="modal-header">
+            <div class="class-header-info">
+                <div class="class-title">
+                    <h2>{{ class.course_name }}</h2>
+                    <p class="teacher-info">👨‍🏫 {{ class.teacher_name }}</p>
+                </div>
+            </div>
+            <button class="close-modal" onclick="closeClassDetails('{{ class.class_id }}')">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="class-summary">
+                <div class="summary-stats">
+                    <div class="summary-item">
+                        <span class="summary-number">{{ class.student_count }}</span>
+                        <span class="summary-label">Total Students</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-number">{{ class.classmates|length }}</span>
+                        <span class="summary-label">Your Classmates</span>
+                    </div>
+                </div>
+            </div>
+
+            {% if class.classmates %}
+            <div class="students-section">
+                <h3>👥 Your Classmates</h3>
+                <div class="students-list">
+                    {% for classmate in class.classmates %}
+                    <div class="student-card">
+                        <div class="student-avatar">{{ classmate.firstname[0] }}{{ classmate.lastname[0] }}</div>
+                        <div class="student-info">
+                            <div class="student-name">{{ classmate.firstname }} {{ classmate.lastname }}</div>
+                            <div class="student-details">
+                                <span class="student-grade">Grade {{ classmate.grade }}</span>
+                                <span class="student-separator">•</span>
+                                <span class="student-id">Student ID: {{ classmate.email.split('@')[0] if classmate.email else 'N/A' }}</span>
+                            </div>
+                            <div class="student-email">{{ classmate.email }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="no-students-found">
+                <div class="empty-state-icon">👥</div>
+                <h3>No classmates found yet</h3>
+                <p>Be the first one in this class, or invite your friends to join MageeCourseMatch!</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<style>
+/* 复用基础样式 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* 侧边栏样式 */
+.sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 280px;
+    height: 100vh;
+    background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+    color: white;
+    transform: translateX(0);
+    transition: transform 0.3s ease;
+    z-index: 1000;
+    box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+}
+
+.sidebar-header {
+    padding: 2rem 1.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.logo {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.user-avatar {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.user-details {
+    flex: 1;
+}
+
+.user-name {
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.user-grade {
+    color: rgba(255,255,255,0.7);
+    font-size: 0.9rem;
+}
+
+.sidebar-nav {
+    padding: 1rem 0;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    color: rgba(255,255,255,0.8);
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border-left: 3px solid transparent;
+}
+
+.nav-item:hover {
+    background: rgba(255,255,255,0.1);
+    color: white;
+    border-left-color: #667eea;
+}
+
+.nav-item.active {
+    background: rgba(102, 126, 234, 0.2);
+    color: white;
+    border-left-color: #667eea;
+}
+
+.nav-item.logout:hover {
+    background: rgba(231, 76, 60, 0.2);
+    border-left-color: #e74c3c;
+}
+
+.icon {
+    font-size: 1.2rem;
+}
+
+/* 主内容区域 */
+.main-content {
+    margin-left: 280px;
+    min-height: 100vh;
+    transition: margin-left 0.3s ease;
+}
+
+.top-bar {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.sidebar-toggle {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 8px;
+    transition: background-color 0.3s ease;
+}
+
+.sidebar-toggle:hover {
+    background: rgba(0,0,0,0.1);
+}
+
+.page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+/* 课程容器 */
+.classes-container {
+    padding: 2rem;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* 通知卡片 - 修改为白色文字 */
+.notice-card {
+    background: rgba(255, 193, 7, 0.9);
+    border: 1px solid rgba(255, 193, 7, 0.5);
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.notice-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+    color: white;
+}
+
+.notice-content h4 {
+    color: white;
+    margin-bottom: 0.25rem;
+    font-size: 1rem;
+}
+
+.notice-content p {
+    color: white;
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.notice-content strong {
+    color: white;
+    font-weight: 700;
+}
+
+/* 统计概览 */
+.stats-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+}
+
+.stat-icon {
+    font-size: 2rem;
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #2c3e50;
+    line-height: 1;
+}
+
+.stat-label {
+    color: #7f8c8d;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+/* 课程网格 */
+.classes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 2rem;
+}
+
+.class-card {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.class-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+}
+
+.class-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+}
+
+.class-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.class-icon {
+    font-size: 3rem;
+    width: 70px;
+    height: 70px;
+    background: linear-gradient(45deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgba(102, 126, 234, 0.2);
+}
+
+.class-info {
+    flex: 1;
+}
+
+.class-name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 0.25rem;
+}
+
+.teacher-name {
+    color: #667eea;
+    font-weight: 500;
+    margin: 0;
+}
+
+.class-stats {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: rgba(102, 126, 234, 0.05);
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.stat-value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #667eea;
+}
+
+.stat-text {
+    font-size: 0.85rem;
+    color: #7f8c8d;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-divider {
+    color: #bdc3c7;
+    font-weight: bold;
+}
+
+/* 同学预览 */
+.classmates-preview {
+    text-align: center;
+    margin: 1.5rem 0;
+}
+
+.preview-avatars {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.preview-avatar {
+    width: 35px;
+    height: 35px;
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+.preview-avatar.more {
+    background: rgba(102, 126, 234, 0.2);
+    color: #667eea;
+    font-size: 0.7rem;
+}
+
+.preview-text {
+    color: #7f8c8d;
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+.no-classmates-preview {
+    text-align: center;
+    padding: 1.5rem 1rem;
+    color: #7f8c8d;
+}
+
+.no-classmates-icon {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.no-classmates-preview p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+/* 点击提示 */
+.click-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    background: rgba(102, 126, 234, 0.1);
+    border-radius: 10px;
+    margin-top: 1rem;
+    transition: all 0.3s ease;
+}
+
+.hint-text {
+    color: #667eea;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.hint-arrow {
+    color: #667eea;
+    font-weight: bold;
+    transition: transform 0.3s ease;
+}
+
+.class-card:hover .hint-arrow {
+    transform: translateX(5px);
+}
+
+/* 详细模态框 */
+.class-details-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+.modal-backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(5px);
+    z-index: 1;
+}
+
+.modal-content.detailed {
+    background: white;
+    border-radius: 20px;
+    max-width: 800px;
+    width: 100%;
+    max-height: 90vh;
+    overflow: hidden;
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+
+.modal-header {
+    padding: 2rem 2rem 1rem;
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.class-header-info {
+    flex: 1;
+}
+
+.class-title h2 {
+    color: #2c3e50;
+    font-size: 1.8rem;
+    margin-bottom: 0.5rem;
+}
+
+.teacher-info {
+    color: #667eea;
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin: 0;
+}
+
+.close-modal {
+    background: none;
+    border: none;
+    font-size: 2rem;
+    cursor: pointer;
+    color: #95a5a6;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.close-modal:hover {
+    background: rgba(0,0,0,0.1);
+    color: #2c3e50;
+}
+
+.modal-body {
+    padding: 1.5rem 2rem 2rem;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+/* 班级总结 */
+.class-summary {
+    margin-bottom: 2rem;
+}
+
+.summary-stats {
+    display: flex;
+    justify-content: center;
+    gap: 3rem;
+    padding: 1.5rem;
+    background: rgba(102, 126, 234, 0.05);
+    border-radius: 12px;
+}
+
+.summary-item {
+    text-align: center;
+}
+
+.summary-number {
+    display: block;
+    font-size: 2rem;
+    font-weight: 700;
+    color: #667eea;
+    margin-bottom: 0.25rem;
+}
+
+.summary-label {
+    color: #7f8c8d;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* 学生列表 */
+.students-section h3 {
+    color: #2c3e50;
+    font-size: 1.3rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid rgba(102, 126, 234, 0.1);
+}
+
+.students-list {
+    display: grid;
+    gap: 1rem;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.student-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem;
+    background: white;
+    border: 1px solid rgba(0,0,0,0.1);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+}
+
+.student-card:hover {
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    border-color: rgba(102, 126, 234, 0.2);
+}
+
+.student-avatar {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.student-info {
+    flex: 1;
+}
+
+.student-name {
+    font-weight: 600;
+    color: #2c3e50;
+    font-size: 1.1rem;
+    margin-bottom: 0.25rem;
+}
+
+.student-details {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+}
+
+.student-grade, .student-id {
+    color: #667eea;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.student-separator {
+    color: #bdc3c7;
+}
+
+.student-email {
+    color: #7f8c8d;
+    font-size: 0.85rem;
+}
+
+/* 无学生状态 */
+.no-students-found {
+    text-align: center;
+    padding: 3rem 2rem;
+}
+
+.empty-state-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.6;
+}
+
+.no-students-found h3 {
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.no-students-found p {
+    color: #7f8c8d;
+    line-height: 1.6;
+}
+
+/* 空状态 */
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    max-width: 500px;
+    margin: 2rem auto;
+}
+
+.empty-icon {
+    font-size: 6rem;
+    margin-bottom: 1.5rem;
+    opacity: 0.6;
+}
+
+.empty-state h2 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 1rem;
+}
+
+.empty-state p {
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.8);
+    line-height: 1.6;
+    margin-bottom: 2rem;
+}
+
+.upload-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 2rem;
+    background: rgba(255,255,255,0.95);
+    color: #667eea;
+    text-decoration: none;
+    border-radius: 12px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.upload-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    color: #667eea;
+    text-decoration: none;
+}
+
+.btn-icon {
+    font-size: 1.2rem;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+
+    .sidebar.active {
+        transform: translateX(0);
+    }
+
+    .main-content {
+        margin-left: 0;
+    }
+
+    .sidebar-toggle {
+        display: block;
+    }
+
+    .classes-container {
+        padding: 1rem;
+    }
+
+    .classes-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stats-overview {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    .stat-card {
+        padding: 1rem;
+    }
+
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        font-size: 1.5rem;
+    }
+
+    .stat-number {
+        font-size: 1.5rem;
+    }
+
+    .class-card {
+        padding: 1.5rem;
+    }
+
+    .class-header {
+        flex-direction: column;
+        text-align: center;
+        gap: 1rem;
+    }
+
+    .class-icon {
+        width: 60px;
+        height: 60px;
+        font-size: 2.5rem;
+    }
+
+    .class-details-modal {
+        padding: 1rem;
+    }
+
+    .modal-content.detailed {
+        margin: 0;
+        width: 100%;
+        max-height: 95vh;
+    }
+
+    .modal-header {
+        padding: 1rem 1.5rem;
+    }
+
+    .modal-body {
+        padding: 1rem 1.5rem 1.5rem;
+    }
+
+    .summary-stats {
+        gap: 1.5rem;
+        flex-direction: column;
+    }
+
+    .student-card {
+        flex-direction: column;
+        text-align: center;
+        gap: 1rem;
+    }
+
+    .student-details {
+        justify-content: center;
+    }
+
+    .notice-card {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .stats-overview {
+        grid-template-columns: 1fr;
+    }
+
+    .preview-avatars {
+        justify-content: center;
+        max-width: 200px;
+        margin: 0 auto 0.75rem;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+
+    // 侧边栏切换
+    sidebarToggle.addEventListener('click', function() {
+        sidebar.classList.toggle('active');
+    });
+
+    document.getElementById('mainContent').addEventListener('click', function(e) {
+        if (window.innerWidth <= 768 && !e.target.closest('.sidebar-toggle')) {
+            sidebar.classList.remove('active');
+        }
+    });
+
+    // 窗口大小改变时处理侧边栏状态
+    window.addEventListener('resize', function() {
+        if (window.innerWidth > 768) {
+            sidebar.classList.remove('active');
+        }
+    });
+});
+
+// 打开班级详情模态框
+function openClassDetails(classId) {
+    const modal = document.getElementById('class-modal-' + classId);
+    if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+// 关闭班级详情模态框
+function closeClassDetails(classId) {
+    const modal = document.getElementById('class-modal-' + classId);
+    if (modal) {
+        modal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+}
+
+// 点击 ESC 键关闭模态框
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        const openModals = document.querySelectorAll('.class-details-modal[style*="flex"]');
+        openModals.forEach(modal => {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        });
+    }
+});
+
+// 阻止模态框内容点击时关闭模态框
+document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('modal-content')) {
+        e.stopPropagation();
+    }
+});
+</script>
+{% endblock %}

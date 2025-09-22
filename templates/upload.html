@@ -1,0 +1,846 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- 侧边导航栏 -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="logo">📚 MageeCourseMatch</div>
+        <div class="user-info">
+            <div class="user-avatar">{{ user.firstname[0] }}{{ user.lastname[0] }}</div>
+            <div class="user-details">
+                <div class="user-name">{{ user.firstname }} {{ user.lastname }}</div>
+                <div class="user-grade">Grade {{ user.grade }}</div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a href="{{ url_for('home') }}" class="nav-item">
+            <i class="icon">🏠</i>
+            <span>Home</span>
+        </a>
+        <a href="{{ url_for('myclasses') }}" class="nav-item">
+            <i class="icon">📖</i>
+            <span>My Classes</span>
+        </a>
+        <a href="{{ url_for('upload') }}" class="nav-item active">
+            <i class="icon">📤</i>
+            <span>Upload Timetable</span>
+        </a>
+        <a href="{{ url_for('logout') }}" class="nav-item logout">
+            <i class="icon">🚪</i>
+            <span>Logout</span>
+        </a>
+    </nav>
+</div>
+
+<!-- 主内容区域 -->
+<div class="main-content" id="mainContent">
+    <!-- 顶部栏 -->
+    <div class="top-bar">
+        <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+        <div class="page-title">Upload Timetable</div>
+    </div>
+
+    <!-- 上传区域 -->
+    <div class="upload-container">
+        <div class="upload-card">
+            <div class="upload-header">
+                <div class="upload-icon">📤</div>
+                <h1>Upload Your Timetable</h1>
+                <p>Upload an image of your school timetable and let our AI automatically detect your courses and teachers.</p>
+            </div>
+
+            <form method="POST" enctype="multipart/form-data" class="upload-form" id="uploadForm">
+                <div class="drop-zone" id="dropZone">
+                    <input type="file" name="timetable" id="timetableFile" accept="image/*" required hidden>
+
+                    <div class="drop-zone-content" id="dropZoneContent">
+                        <div class="upload-visual" id="uploadVisual">
+                            <div class="upload-circle">
+                                <span class="upload-plus">+</span>
+                            </div>
+                        </div>
+
+                        <div class="upload-text">
+                            <h3>Drop your timetable image here</h3>
+                            <p>or <button type="button" class="browse-btn" id="browseBtn">browse files</button></p>
+                            <small>Supports PNG, JPG, JPEG, GIF, BMP formats</small>
+                        </div>
+                    </div>
+
+                    <div class="file-preview" id="filePreview" style="display: none;">
+                        <div class="preview-image-container">
+                            <img id="previewImage" alt="Preview" />
+                        </div>
+                        <div class="file-info">
+                            <div class="file-name" id="fileName"></div>
+                            <div class="file-size" id="fileSize"></div>
+                            <button type="button" class="remove-file" id="removeFile">Remove</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="upload-actions">
+                    <button type="submit" class="submit-btn" id="submitBtn" disabled>
+                        <span class="btn-icon">🔍</span>
+                        Analyze Timetable
+                    </button>
+                </div>
+            </form>
+
+            <!-- 处理中状态 -->
+            <div class="processing-overlay" id="processingOverlay" style="display: none;">
+                <div class="processing-content">
+                    <div class="loading-spinner"></div>
+                    <h3>Analyzing your timetable...</h3>
+                    <p>Our AI is reading your courses and teachers. This may take a moment.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 使用说明 -->
+        <div class="instructions-card">
+            <h3>📋 How to get the best results:</h3>
+            <ul class="instructions-list">
+                <li><strong>Clear image:</strong> Make sure your timetable is clearly visible and well-lit</li>
+                <li><strong>Full view:</strong> Include the entire timetable in the image</li>
+                <li><strong>High resolution:</strong> Higher quality images work better</li>
+                <li><strong>No obstructions:</strong> Avoid shadows, reflections, or objects covering the timetable</li>
+            </ul>
+
+            <div class="example-section">
+                <h4>✅ Good example:</h4>
+                <div class="example-images">
+                    <div class="example-image-container">
+                        <img src="{{ url_for('static', filename='images/timetable.png') }}" alt="Example timetable" class="example-timetable">
+                        <div class="example-caption">Clear, readable timetable</div>
+                    </div>
+                </div>
+
+                <h4>❌ Avoid:</h4>
+                <div class="example-images">
+                    <div class="example-placeholder bad">📱 Blurry photos</div>
+                    <div class="example-placeholder bad">🌙 Dark/shadowed images</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* 复用之前的基础样式 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* 侧边栏样式 */
+.sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 280px;
+    height: 100vh;
+    background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+    color: white;
+    transform: translateX(0);
+    transition: transform 0.3s ease;
+    z-index: 1000;
+    box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+}
+
+.sidebar-header {
+    padding: 2rem 1.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.logo {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.user-avatar {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.user-details {
+    flex: 1;
+}
+
+.user-name {
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.user-grade {
+    color: rgba(255,255,255,0.7);
+    font-size: 0.9rem;
+}
+
+.sidebar-nav {
+    padding: 1rem 0;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    color: rgba(255,255,255,0.8);
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border-left: 3px solid transparent;
+}
+
+.nav-item:hover {
+    background: rgba(255,255,255,0.1);
+    color: white;
+    border-left-color: #667eea;
+}
+
+.nav-item.active {
+    background: rgba(102, 126, 234, 0.2);
+    color: white;
+    border-left-color: #667eea;
+}
+
+.nav-item.logout:hover {
+    background: rgba(231, 76, 60, 0.2);
+    border-left-color: #e74c3c;
+}
+
+.icon {
+    font-size: 1.2rem;
+}
+
+/* 主内容区域 */
+.main-content {
+    margin-left: 280px;
+    min-height: 100vh;
+    transition: margin-left 0.3s ease;
+}
+
+.top-bar {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.sidebar-toggle {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 8px;
+    transition: background-color 0.3s ease;
+}
+
+.sidebar-toggle:hover {
+    background: rgba(0,0,0,0.1);
+}
+
+.page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+/* 上传容器 */
+.upload-container {
+    padding: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 2rem;
+    align-items: start;
+}
+
+.upload-card {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 2.5rem;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    position: relative;
+    overflow: hidden;
+}
+
+.upload-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+}
+
+.upload-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.upload-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.8;
+}
+
+.upload-header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.upload-header p {
+    color: #7f8c8d;
+    font-size: 1.1rem;
+    line-height: 1.6;
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+/* 拖拽区域 */
+.drop-zone {
+    border: 3px dashed #667eea;
+    border-radius: 16px;
+    padding: 3rem;
+    text-align: center;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.drop-zone:hover {
+    border-color: #5a67d8;
+    background: rgba(102, 126, 234, 0.05);
+}
+
+.drop-zone.dragover {
+    border-color: #5a67d8;
+    background: rgba(102, 126, 234, 0.1);
+    transform: scale(1.02);
+}
+
+.upload-visual {
+    margin-bottom: 1.5rem;
+    cursor: pointer;
+}
+
+.upload-circle {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.upload-circle:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 25px rgba(102, 126, 234, 0.4);
+}
+
+.upload-plus {
+    color: white;
+    font-size: 2rem;
+    font-weight: 300;
+}
+
+.upload-text h3 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.upload-text p {
+    color: #7f8c8d;
+    margin-bottom: 0.5rem;
+}
+
+.browse-btn {
+    background: none;
+    border: none;
+    color: #667eea;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.browse-btn:hover {
+    color: #5a67d8;
+}
+
+.upload-text small {
+    color: #95a5a6;
+    font-size: 0.9rem;
+}
+
+/* 文件预览 */
+.file-preview {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1rem;
+    background: rgba(102, 126, 234, 0.05);
+    border-radius: 12px;
+}
+
+.preview-image-container {
+    flex-shrink: 0;
+}
+
+.preview-image-container img {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.file-info {
+    flex: 1;
+}
+
+.file-name {
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 0.25rem;
+}
+
+.file-size {
+    color: #7f8c8d;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+}
+
+.remove-file {
+    background: none;
+    border: 1px solid #e74c3c;
+    color: #e74c3c;
+    padding: 0.25rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.remove-file:hover {
+    background: #e74c3c;
+    color: white;
+}
+
+/* 上传按钮 */
+.upload-actions {
+    margin-top: 2rem;
+    text-align: center;
+}
+
+.submit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 2.5rem;
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+}
+
+.submit-btn:enabled:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 30px rgba(102, 126, 234, 0.4);
+}
+
+.submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-icon {
+    font-size: 1.2rem;
+}
+
+/* 处理中覆盖层 */
+.processing-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+}
+
+.processing-content {
+    text-align: center;
+    padding: 2rem;
+}
+
+.loading-spinner {
+    width: 60px;
+    height: 60px;
+    border: 4px solid rgba(102, 126, 234, 0.2);
+    border-left: 4px solid #667eea;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 1.5rem;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.processing-content h3 {
+    font-size: 1.3rem;
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.processing-content p {
+    color: #7f8c8d;
+}
+
+/* 使用说明卡片 */
+.instructions-card {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    height: fit-content;
+}
+
+.instructions-card h3 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+}
+
+.instructions-list {
+    list-style: none;
+    margin-bottom: 2rem;
+}
+
+.instructions-list li {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    color: #555;
+    line-height: 1.5;
+}
+
+.instructions-list li:last-child {
+    border-bottom: none;
+}
+
+.instructions-list strong {
+    color: #667eea;
+}
+
+.example-section h4 {
+    color: #2c3e50;
+    margin: 1.5rem 0 1rem;
+    font-size: 1rem;
+}
+
+.example-images {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+/* Example image container */
+.example-image-container {
+    background: rgba(46, 204, 113, 0.1);
+    border: 1px solid rgba(46, 204, 113, 0.2);
+    border-radius: 8px;
+    padding: 1rem;
+    text-align: center;
+}
+
+.example-timetable {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 0.5rem;
+}
+
+.example-caption {
+    color: #27ae60;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.example-placeholder {
+    padding: 1rem;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.example-placeholder.bad {
+    background: rgba(231, 76, 60, 0.1);
+    color: #e74c3c;
+    border: 1px solid rgba(231, 76, 60, 0.2);
+}
+
+/* 响应式设计 */
+@media (max-width: 1024px) {
+    .upload-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+
+    .sidebar.active {
+        transform: translateX(0);
+    }
+
+    .main-content {
+        margin-left: 0;
+    }
+
+    .sidebar-toggle {
+        display: block;
+    }
+
+    .upload-container {
+        padding: 1rem;
+    }
+
+    .upload-card {
+        padding: 1.5rem;
+    }
+
+    .drop-zone {
+        padding: 2rem 1rem;
+        min-height: 250px;
+    }
+
+    .upload-header h1 {
+        font-size: 1.5rem;
+    }
+
+    .upload-header p {
+        font-size: 1rem;
+    }
+
+    .file-preview {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .example-images {
+        grid-template-columns: 1fr;
+    }
+
+    .example-timetable {
+        max-height: 200px;
+        object-fit: contain;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('timetableFile');
+    const browseBtn = document.getElementById('browseBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const uploadForm = document.getElementById('uploadForm');
+    const processingOverlay = document.getElementById('processingOverlay');
+    const dropZoneContent = document.getElementById('dropZoneContent');
+    const filePreview = document.getElementById('filePreview');
+    const previewImage = document.getElementById('previewImage');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const removeFile = document.getElementById('removeFile');
+    const uploadVisual = document.getElementById('uploadVisual');
+
+    // 侧边栏切换
+    sidebarToggle.addEventListener('click', function() {
+        sidebar.classList.toggle('active');
+    });
+
+    document.getElementById('mainContent').addEventListener('click', function(e) {
+        if (window.innerWidth <= 768 && !e.target.closest('.sidebar-toggle')) {
+            sidebar.classList.remove('active');
+        }
+    });
+
+    // 浏览文件按钮
+    browseBtn.addEventListener('click', function() {
+        fileInput.click();
+    });
+
+    // 点击上传圆圈也可以上传文件
+    uploadVisual.addEventListener('click', function() {
+        fileInput.click();
+    });
+
+    // 点击拖拽区域打开文件选择
+    dropZone.addEventListener('click', function(e) {
+        if (e.target === dropZone || e.target === dropZoneContent) {
+            fileInput.click();
+        }
+    });
+
+    // 拖拽功能
+    dropZone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+
+        const files = e.dataTransfer.files;
+        if (files.length > 0 && isValidFile(files[0])) {
+            fileInput.files = files;
+            handleFileSelect(files[0]);
+        } else {
+            alert('Please select a valid image file.');
+        }
+    });
+
+    // 文件选择处理
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) {
+            handleFileSelect(this.files[0]);
+        }
+    });
+
+    // 移除文件
+    removeFile.addEventListener('click', function() {
+        fileInput.value = '';
+        showDropZone();
+        submitBtn.disabled = true;
+    });
+
+    // 表单提交处理
+    uploadForm.addEventListener('submit', function() {
+        processingOverlay.style.display = 'flex';
+    });
+
+    // 窗口大小改变时处理侧边栏状态
+    window.addEventListener('resize', function() {
+        if (window.innerWidth > 768) {
+            sidebar.classList.remove('active');
+        }
+    });
+    
+    function isValidFile(file) {
+        const allowedTypes = ['image/png', 'image/jpg', 'image/jpeg', 'image/gif', 'image/bmp'];
+        return allowedTypes.includes(file.type);
+    }
+    
+    function handleFileSelect(file) {
+        if (!isValidFile(file)) {
+            alert('Please select a valid image file (PNG, JPG, JPEG, GIF, BMP).');
+            return;
+        }
+        
+        // 显示文件预览
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImage.src = e.target.result;
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            showFilePreview();
+            submitBtn.disabled = false;
+        };
+        reader.readAsDataURL(file);
+    }
+    
+    function showDropZone() {
+        dropZoneContent.style.display = 'block';
+        filePreview.style.display = 'none';
+    }
+    
+    function showFilePreview() {
+        dropZoneContent.style.display = 'none';
+        filePreview.style.display = 'flex';
+    }
+    
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+});
+</script>
+{% endblock %}

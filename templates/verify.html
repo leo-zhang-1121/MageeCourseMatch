@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-container">
+    <div class="logo">MageeCourseMatch</div>
+    <h4 class="text-center mb-4">Verify Your Email</h4>
+
+    <!-- Email verification tip -->
+    <div class="alert alert-info mb-3" style="font-size: 0.9rem; border-radius: 12px;">
+        <strong>💡 Tip:</strong> If you don't see the email in your inbox, please check your <strong>spam/junk folder</strong>. Verification emails sometimes end up there.
+    </div>
+
+    <form method="POST" action="/verify">
+        <div class="mb-3">
+            <input type="text" class="form-control" name="code" placeholder="Enter verification code" required autofocus>
+        </div>
+        <button type="submit" class="btn btn-custom w-100">Verify</button>
+    </form>
+
+    <div class="text-center mt-3">
+        <small class="text-muted">
+            Didn't receive the code? Check your junk/spam folder or contact support.
+        </small>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Logs - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .admin-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .admin-header {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .nav-btn {
+            padding: 0.75rem 1.5rem;
+            background: #1976d2;
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            margin-right: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-btn:hover {
+            background: #1565c0;
+            transform: translateY(-2px);
+            color: white;
+            text-decoration: none;
+        }
+
+        .nav-btn.danger {
+            background: #e74c3c;
+        }
+
+        .nav-btn.danger:hover {
+            background: #c0392b;
+        }
+
+        .logs-section {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+            border-bottom: 3px solid #1976d2;
+            padding-bottom: 0.5rem;
+        }
+
+        .log-filters {
+            background: rgba(248, 249, 250, 0.8);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid #e0e0e0;
+        }
+
+        .table-responsive {
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .table {
+            margin-bottom: 0;
+            font-size: 0.9rem;
+        }
+
+        .table thead th {
+            background: #1976d2;
+            color: white;
+            border: none;
+            font-weight: 600;
+            padding: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .table tbody td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #e0e0e0;
+            vertical-align: middle;
+        }
+
+        .table tbody tr:hover {
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .method-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .method-get { background: #d4edda; color: #155724; }
+        .method-post { background: #cce5ff; color: #004085; }
+        .method-put { background: #fff3cd; color: #856404; }
+        .method-delete { background: #f8d7da; color: #721c24; }
+
+        .endpoint-code {
+            font-family: 'Courier New', monospace;
+            background: #f8f9fa;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            border: 1px solid #e9ecef;
+            font-size: 0.85rem;
+        }
+
+        .user-badge {
+            background: #667eea;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .timestamp-text {
+            color: #6c757d;
+            font-size: 0.85rem;
+            font-family: monospace;
+        }
+
+        .ip-address {
+            color: #495057;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+
+        .pagination-container {
+            margin-top: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.9);
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+            border-left: 4px solid #1976d2;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1976d2;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .auto-refresh {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1976d2;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            box-shadow: 0 4px 15px rgba(25, 118, 210, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .auto-refresh:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(25, 118, 210, 0.4);
+        }
+
+        .auto-refresh.active {
+            background: #27ae60;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3); }
+            50% { box-shadow: 0 4px 25px rgba(39, 174, 96, 0.6); }
+            100% { box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3); }
+        }
+
+        @media (max-width: 768px) {
+            .admin-container {
+                padding: 1rem;
+            }
+
+            .admin-header {
+                padding: 1.5rem;
+            }
+
+            .logs-section {
+                padding: 1.5rem;
+            }
+
+            .table-responsive {
+                font-size: 0.8rem;
+                max-height: 400px;
+            }
+
+            .stats-summary {
+                grid-template-columns: 1fr;
+            }
+
+            .log-filters {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Admin Header -->
+        <div class="admin-header">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h1 class="mb-1"><i class="fas fa-file-alt me-2"></i>System Logs</h1>
+                    <p class="text-muted mb-0">Monitor all system activity and user access</p>
+                </div>
+                <div>
+                    <span class="badge bg-success fs-6">Live Monitoring</span>
+                </div>
+            </div>
+
+            <div>
+                <a href="{{ url_for('admin_dashboard') }}" class="nav-btn">
+                    <i class="fas fa-home me-2"></i>Dashboard
+                </a>
+                <a href="{{ url_for('admin_users') }}" class="nav-btn">
+                    <i class="fas fa-users me-2"></i>Users
+                </a>
+                <a href="{{ url_for('admin_classes') }}" class="nav-btn">
+                    <i class="fas fa-chalkboard me-2"></i>Classes
+                </a>
+                <a href="{{ url_for('admin_logs') }}" class="nav-btn" style="background: #27ae60;">
+                    <i class="fas fa-file-alt me-2"></i>Logs
+                </a>
+                <a href="{{ url_for('admin_logout') }}" class="nav-btn danger">
+                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                </a>
+            </div>
+        </div>
+
+        <!-- Logs Section -->
+        <div class="logs-section">
+            <h2 class="section-title">
+                <i class="fas fa-chart-line me-2"></i>Access Logs
+            </h2>
+
+            <!-- Stats Summary -->
+            <div class="stats-summary">
+                <div class="stat-box">
+                    <div class="stat-number">{{ total }}</div>
+                    <div class="stat-label">Total Log Entries</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">{{ logs|selectattr('method', 'equalto', 'GET')|list|length }}</div>
+                    <div class="stat-label">GET Requests</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">{{ logs|selectattr('method', 'equalto', 'POST')|list|length }}</div>
+                    <div class="stat-label">POST Requests</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">{{ logs|map(attribute='user_email')|unique|list|length }}</div>
+                    <div class="stat-label">Unique Users</div>
+                </div>
+            </div>
+
+            <!-- Log Filters -->
+            <div class="log-filters">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Filter by Method</label>
+                        <select class="form-select" id="methodFilter">
+                            <option value="">All Methods</option>
+                            <option value="GET">GET</option>
+                            <option value="POST">POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="DELETE">DELETE</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Filter by User</label>
+                        <input type="text" class="form-control" id="userFilter" placeholder="Enter name or email...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Filter by Endpoint</label>
+                        <input type="text" class="form-control" id="endpointFilter" placeholder="Enter endpoint...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Actions</label>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary" onclick="applyFilters()">
+                                <i class="fas fa-filter me-1"></i>Filter
+                            </button>
+                            <button class="btn btn-secondary" onclick="clearFilters()">
+                                <i class="fas fa-times me-1"></i>Clear
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logs Table -->
+            <div class="table-responsive">
+                <table class="table table-striped" id="logsTable">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>User</th>
+                            <th>Method</th>
+                            <th>Endpoint</th>
+                            <th>IP Address</th>
+                            <th>ID</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td>
+                                <div class="timestamp-text">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+                            </td>
+                            <td>
+                                {% if log.firstname and log.lastname %}
+                                    <span class="user-badge" title="{{ log.user_email }}">
+                                        {{ log.firstname }} {{ log.lastname }}
+                                    </span>
+                                    <small class="d-block text-muted">{{ log.user_email[:30] }}{% if log.user_email|length > 30 %}...{% endif %}</small>
+                                {% else %}
+                                    <span class="user-badge">{{ log.user_email[:20] }}{% if log.user_email|length > 20 %}...{% endif %}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="method-badge method-{{ log.method.lower() }}">{{ log.method }}</span>
+                            </td>
+                            <td>
+                                <code class="endpoint-code">{{ log.endpoint }}</code>
+                            </td>
+                            <td>
+                                <span class="ip-address">{{ log.ip_address }}</span>
+                            </td>
+                            <td>
+                                <small class="text-muted">#{{ log.id }}</small>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination-container">
+                <nav aria-label="Log pagination">
+                    <ul class="pagination">
+                        {% if page > 1 %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin_logs', page=page-1) }}">
+                                    <i class="fas fa-chevron-left"></i> Previous
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% set total_pages = (total / per_page)|round(0, 'ceil')|int %}
+                        {% for p in range(1, total_pages + 1) %}
+                            {% if p == page %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ p }}</span>
+                                </li>
+                            {% elif p <= 3 or p >= total_pages - 2 or (p >= page - 2 and p <= page + 2) %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('admin_logs', page=p) }}">{{ p }}</a>
+                                </li>
+                            {% elif p == 4 and page > 6 %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% elif p == total_pages - 3 and page < total_pages - 5 %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page < total_pages %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin_logs', page=page+1) }}">
+                                    Next <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+
+            <!-- Log Summary -->
+            <div class="mt-4">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Showing page {{ page }} of {{ (total / per_page)|round(0, 'ceil')|int }}
+                    ({{ logs|length }} of {{ total }} total entries)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auto Refresh Button -->
+    <button class="auto-refresh" id="autoRefreshBtn" onclick="toggleAutoRefresh()" title="Auto Refresh">
+        <i class="fas fa-sync-alt"></i>
+    </button>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let autoRefreshInterval = null;
+        let isAutoRefreshing = false;
+
+        function toggleAutoRefresh() {
+            const btn = document.getElementById('autoRefreshBtn');
+
+            if (isAutoRefreshing) {
+                clearInterval(autoRefreshInterval);
+                btn.classList.remove('active');
+                btn.innerHTML = '<i class="fas fa-sync-alt"></i>';
+                btn.title = 'Auto Refresh';
+                isAutoRefreshing = false;
+            } else {
+                autoRefreshInterval = setInterval(() => {
+                    window.location.reload();
+                }, 30000); // Refresh every 30 seconds
+
+                btn.classList.add('active');
+                btn.innerHTML = '<i class="fas fa-pause"></i>';
+                btn.title = 'Stop Auto Refresh';
+                isAutoRefreshing = true;
+            }
+        }
+
+        function applyFilters() {
+            const methodFilter = document.getElementById('methodFilter').value;
+            const userFilter = document.getElementById('userFilter').value;
+            const endpointFilter = document.getElementById('endpointFilter').value;
+
+            const rows = document.querySelectorAll('#logsTable tbody tr');
+
+            rows.forEach(row => {
+                let show = true;
+
+                if (methodFilter) {
+                    const methodCell = row.cells[2].textContent.trim();
+                    if (!methodCell.includes(methodFilter)) {
+                        show = false;
+                    }
+                }
+
+                if (userFilter && show) {
+                    const userCell = row.cells[1].textContent.trim().toLowerCase();
+                    if (!userCell.includes(userFilter.toLowerCase())) {
+                        show = false;
+                    }
+                }
+
+                if (endpointFilter && show) {
+                    const endpointCell = row.cells[3].textContent.trim().toLowerCase();
+                    if (!endpointCell.includes(endpointFilter.toLowerCase())) {
+                        show = false;
+                    }
+                }
+
+                row.style.display = show ? '' : 'none';
+            });
+        }
+
+        function clearFilters() {
+            document.getElementById('methodFilter').value = '';
+            document.getElementById('userFilter').value = '';
+            document.getElementById('endpointFilter').value = '';
+
+            const rows = document.querySelectorAll('#logsTable tbody tr');
+            rows.forEach(row => {
+                row.style.display = '';
+            });
+        }
+
+        // Real-time updates indicator
+        function updateTimestamp() {
+            const now = new Date().toLocaleTimeString();
+            document.title = `System Logs - ${now}`;
+        }
+
+        setInterval(updateTimestamp, 1000);
+
+        // Add filter event listeners
+        document.getElementById('methodFilter').addEventListener('change', applyFilters);
+        document.getElementById('userFilter').addEventListener('input', applyFilters);
+        document.getElementById('endpointFilter').addEventListener('input', applyFilters);
+    </script>
+</body>
+</html>

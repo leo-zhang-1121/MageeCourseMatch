@@ -1,0 +1,524 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- 侧边导航栏 -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="logo">📚 MageeCourseMatch</div>
+        <div class="user-info">
+            <div class="user-avatar">{{ user.firstname[0] }}{{ user.lastname[0] }}</div>
+            <div class="user-details">
+                <div class="user-name">{{ user.firstname }} {{ user.lastname }}</div>
+                <div class="user-grade">Grade {{ user.grade }}</div>
+            </div>
+        </div>
+    </div>
+    
+    <nav class="sidebar-nav">
+        <a href="{{ url_for('home') }}" class="nav-item">
+            <i class="icon">🏠</i>
+            <span>Home</span>
+        </a>
+        <a href="{{ url_for('myclasses') }}" class="nav-item">
+            <i class="icon">📖</i>
+            <span>My Classes</span>
+        </a>
+        <a href="{{ url_for('upload') }}" class="nav-item active">
+            <i class="icon">📤</i>
+            <span>Upload Timetable</span>
+        </a>
+        <a href="{{ url_for('logout') }}" class="nav-item logout">
+            <i class="icon">🚪</i>
+            <span>Logout</span>
+        </a>
+    </nav>
+</div>
+
+<!-- 主内容区域 -->
+<div class="main-content" id="mainContent">
+    <!-- 顶部栏 -->
+    <div class="top-bar">
+        <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+        <div class="page-title">Confirm Your Courses</div>
+    </div>
+
+    <!-- 确认区域 -->
+    <div class="confirm-container">
+        <div class="confirm-card">
+            <div class="confirm-header">
+                <div class="confirm-icon">🤔</div>
+                <h1>Is this your timetable?</h1>
+                <p>We've detected the following courses from <strong>{{ filename }}</strong>. Please confirm if this looks correct.</p>
+            </div>
+
+            <!-- 课程列表 -->
+            <div class="courses-section">
+                <h3>📚 Detected Courses:</h3>
+                <div class="courses-list">
+                    {% for course in courses %}
+                    <div class="course-item">
+                        <div class="course-icon">📖</div>
+                        <div class="course-info">
+                            <div class="course-name">{{ course.name }}</div>
+                            <div class="course-teacher">👨‍🏫 {{ course.teacher }}</div>
+                            {% if course.time %}
+                            <div class="course-time">🕐 {{ course.time }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 确认按钮 -->
+            <form method="POST" class="confirm-form">
+                <div class="confirm-actions">
+                    <button type="submit" name="action" value="confirm" class="confirm-btn yes">
+                        <span class="btn-icon">✅</span>
+                        Yes, this is correct
+                    </button>
+                    <button type="submit" name="action" value="retry" class="confirm-btn no">
+                        <span class="btn-icon">🔄</span>
+                        No, upload again
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 提示卡片 -->
+        <div class="tips-card">
+            <h3>💡 What happens next?</h3>
+            <ul class="tips-list">
+                <li><strong>If you confirm:</strong> These courses will be added to your profile and you'll be able to find classmates</li>
+                <li><strong>If you retry:</strong> You can upload a different or clearer image of your timetable</li>
+                <li><strong>Privacy:</strong> Only students with the same courses and teachers will see you as a classmate</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<style>
+/* 复用基础样式 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* 侧边栏样式 (复用) */
+.sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 280px;
+    height: 100vh;
+    background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+    color: white;
+    transform: translateX(0);
+    transition: transform 0.3s ease;
+    z-index: 1000;
+    box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+}
+
+.sidebar-header {
+    padding: 2rem 1.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.logo {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.user-avatar {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.user-details {
+    flex: 1;
+}
+
+.user-name {
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.user-grade {
+    color: rgba(255,255,255,0.7);
+    font-size: 0.9rem;
+}
+
+.sidebar-nav {
+    padding: 1rem 0;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    color: rgba(255,255,255,0.8);
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border-left: 3px solid transparent;
+}
+
+.nav-item:hover {
+    background: rgba(255,255,255,0.1);
+    color: white;
+    border-left-color: #667eea;
+}
+
+.nav-item.active {
+    background: rgba(102, 126, 234, 0.2);
+    color: white;
+    border-left-color: #667eea;
+}
+
+.nav-item.logout:hover {
+    background: rgba(231, 76, 60, 0.2);
+    border-left-color: #e74c3c;
+}
+
+.icon {
+    font-size: 1.2rem;
+}
+
+/* 主内容区域 */
+.main-content {
+    margin-left: 280px;
+    min-height: 100vh;
+    transition: margin-left 0.3s ease;
+}
+
+.top-bar {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.sidebar-toggle {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 8px;
+    transition: background-color 0.3s ease;
+}
+
+.sidebar-toggle:hover {
+    background: rgba(0,0,0,0.1);
+}
+
+.page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+/* 确认容器 */
+.confirm-container {
+    padding: 2rem;
+    max-width: 1000px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 2rem;
+    align-items: start;
+}
+
+.confirm-card {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 2.5rem;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    position: relative;
+    overflow: hidden;
+}
+
+.confirm-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+}
+
+.confirm-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.confirm-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+}
+
+.confirm-header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.confirm-header p {
+    color: #7f8c8d;
+    font-size: 1.1rem;
+    line-height: 1.6;
+}
+
+/* 课程列表 */
+.courses-section h3 {
+    color: #2c3e50;
+    margin-bottom: 1.5rem;
+    font-size: 1.3rem;
+}
+
+.courses-list {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    max-height: 400px;
+    overflow-y: auto;
+    padding-right: 0.5rem;
+}
+
+.course-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    background: rgba(102, 126, 234, 0.05);
+    border-radius: 12px;
+    border-left: 4px solid #667eea;
+    transition: all 0.3s ease;
+}
+
+.course-item:hover {
+    background: rgba(102, 126, 234, 0.1);
+    transform: translateX(5px);
+}
+
+.course-icon {
+    font-size: 2rem;
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(45deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.course-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 0.25rem;
+}
+
+.course-teacher {
+    color: #667eea;
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+}
+
+.course-time {
+    color: #95a5a6;
+    font-size: 0.9rem;
+}
+
+/* 确认按钮 */
+.confirm-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+}
+
+.confirm-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 2rem;
+    border: none;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.confirm-btn.yes {
+    background: linear-gradient(45deg, #27ae60, #2ecc71);
+    color: white;
+}
+
+.confirm-btn.yes:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(39, 174, 96, 0.4);
+}
+
+.confirm-btn.no {
+    background: white;
+    color: #e74c3c;
+    border: 2px solid #e74c3c;
+}
+
+.confirm-btn.no:hover {
+    background: #e74c3c;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.btn-icon {
+    font-size: 1.2rem;
+}
+
+/* 提示卡片 */
+.tips-card {
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    height: fit-content;
+}
+
+.tips-card h3 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+}
+
+.tips-list {
+    list-style: none;
+}
+
+.tips-list li {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    color: #555;
+    line-height: 1.5;
+}
+
+.tips-list li:last-child {
+    border-bottom: none;
+}
+
+.tips-list strong {
+    color: #667eea;
+}
+
+/* 响应式设计 */
+@media (max-width: 1024px) {
+    .confirm-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+    
+    .sidebar.active {
+        transform: translateX(0);
+    }
+    
+    .main-content {
+        margin-left: 0;
+    }
+    
+    .sidebar-toggle {
+        display: block;
+    }
+    
+    .confirm-container {
+        padding: 1rem;
+    }
+    
+    .confirm-card {
+        padding: 1.5rem;
+    }
+    
+    .confirm-header h1 {
+        font-size: 1.5rem;
+    }
+    
+    .confirm-actions {
+        flex-direction: column;
+    }
+    
+    .confirm-btn {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .courses-list {
+        max-height: 300px;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    
+    // 侧边栏切换
+    sidebarToggle.addEventListener('click', function() {
+        sidebar.classList.toggle('active');
+    });
+    
+    document.getElementById('mainContent').addEventListener('click', function(e) {
+        if (window.innerWidth <= 768 && !e.target.closest('.sidebar-toggle')) {
+            sidebar.classList.remove('active');
+        }
+    });
+    
+    // 窗口大小改变时处理侧边栏状态
+    window.addEventListener('resize', function() {
+        if (window.innerWidth > 768) {
+            sidebar.classList.remove('active');
+        }
+    });
+});
+</script>
+{% endblock %}
